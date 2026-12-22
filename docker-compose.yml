@@ -1,0 +1,14 @@
+# Set the values in a file named .env (see .env.example). Put an HTTPS reverse proxy in front of port 4600.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_DB: zahi_health, POSTGRES_USER: zahi, POSTGRES_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}"}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U zahi zahi_health"], interval: 5s, retries: 20}
+  app:
+    build: .
+    depends_on: {db: {condition: service_healthy}}
+    environment: {DATABASE_URL: "postgres://zahi:${DB_PASSWORD}@db:5432/zahi_health", DATA_KEY: "${DATA_KEY:?set DATA_KEY}", PUBLIC_URL: "${PUBLIC_URL:?set PUBLIC_URL}", TRUST_PROXY: "1"}
+    ports: ["127.0.0.1:4600:4600"]
+    restart: unless-stopped
+volumes: {pgdata: {}}

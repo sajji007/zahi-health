@@ -1,0 +1,45 @@
+name: Android APK
+on:
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci && npm test
+      - run: cd mobile && npm ci && npm run build
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.10.2'}
+      - run: cd mobile/android && gradle --no-daemon assembleRelease lintVitalRelease
+      - run: |
+          mkdir out && cp mobile/android/app/build/outputs/apk/release/app-release.apk out/ZahiHealth-test.apk
+          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs out/ZahiHealth-test.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: out}
+  phone-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: apk, path: out}
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: {api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash mobile/phone-test.sh}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: shots, path: shots}
+      - name: Publish to the apk branch
+        if: always()
+        run: |
+          mkdir pub && cp -r shots pub/ 2>/dev/null; cp out/*.apk pub/
+          cd pub && git init -q -b apk && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com && git add -A && git commit -qm "APK and phone test from ${GITHUB_SHA::7}: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk

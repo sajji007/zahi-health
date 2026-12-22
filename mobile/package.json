@@ -1,0 +1,1 @@
+{"name":"zahi-health-mobile","private":true,"type":"module","scripts":{"build":"node build.mjs"},"dependencies":{"@noble/ciphers":"^2.0.0","buffer":"^6.0.3","esbuild":"^0.25.0","hash-wasm":"^4.12.0"}}
