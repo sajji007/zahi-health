@@ -11,6 +11,6 @@ tap "نمونہ شروع کریں"; see "تلاش کریں" 40; shot 2-demo-home
 tap "لاگ اِن"; sleep 3; shot 3-login; tap "مریض"; see "آپ کی اگلی اپائنٹمنٹ"; shot 4-patient
 tap "ریکارڈ"; see "صحت کا خلاصہ"; shot 5-records
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity; see "آپ کی اگلی اپائنٹمنٹ" 30; shot 6-reopened
-adb logcat -d | grep -E "ZahiHealth|AndroidRuntime" | tail -40 > shots/log.txt; cat shots/log.txt
+adb logcat -d | grep -E "E ZahiHealth|E AndroidRuntime|FATAL" | tail -40 > shots/log.txt; cat shots/log.txt
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName
 [ $fail = 0 ] && echo "PHONE TEST PASSED" | tee shots/result.txt || { echo "PHONE TEST FAILED" | tee shots/result.txt; exit 1; }
