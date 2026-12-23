@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void share(String text){runOnUiThread(()->outside(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),null)));}
     @JavascriptInterface public void print(){runOnUiThread(()->{try{((PrintManager)getSystemService(PRINT_SERVICE)).print("Zahi Health",w.createPrintDocumentAdapter("Zahi Health"),new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());}catch(RuntimeException e){Toast.makeText(MainActivity.this,"پرنٹ نہیں کھل سکا۔",Toast.LENGTH_LONG).show();}});}
     @JavascriptInterface public void openFile(String b64,String mime){String ext="application/pdf".equals(mime)?"pdf":"image/png".equals(mime)?"png":"image/jpeg".equals(mime)?"jpg":null;if(ext==null)return;File f=new File(Files.dir(MainActivity.this),UUID.randomUUID()+"."+ext);
-      try(FileOutputStream o=new FileOutputStream(f)){o.write(Base64.decode(b64,Base64.DEFAULT));}catch(IOException|IllegalArgumentException e){return;}
+      try(FileOutputStream o=new FileOutputStream(f)){o.write(android.util.Base64.decode(b64,android.util.Base64.DEFAULT));}catch(IOException|IllegalArgumentException e){return;}
       runOnUiThread(()->outside(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://pk.zahi.health.files/"+f.getName()),mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)));}
   }
 
